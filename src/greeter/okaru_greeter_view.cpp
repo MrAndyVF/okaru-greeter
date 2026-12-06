@@ -296,7 +296,8 @@ namespace greeter {
         logoKey, static_cast<int>(logoWidth)
     );
     const float logoY = std::round(oy + height * 0.47f - logoHeight);
-    m_logo->setPosition(std::round(ox + (width - logoWidth) * 0.5f), logoY);
+    // Centrado óptico: la sombra de OKARU carga el lado derecho; se corre un 2 % del ancho a la izquierda.
+    m_logo->setPosition(std::round(ox + (width - logoWidth) * 0.5f - logoWidth * 0.02f), logoY);
     m_logo->setSize(logoWidth, logoHeight);
 
     // Usuario (clic para cambiar si hay varios).
