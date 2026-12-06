@@ -116,6 +116,7 @@ namespace {
         "animation stalled without input or an unrelated commit"
     );
     animations->cancelForOwner(&owner);
+    animations->cancelForOwner(&surface); // la entrada desde negro del propio greeter
     require(!surface.animating(), "cancelled animation is still active");
     requireIdle(client, window);
 
