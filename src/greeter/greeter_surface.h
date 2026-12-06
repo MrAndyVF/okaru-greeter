@@ -92,6 +92,7 @@ private:
   // Disable the password field while a request is in flight.
   void syncAuthInteractivity();
   void beginSessionStart();
+  void startGreetdSession();
   void onAuthError(const GreetdError& error);
   void reportGreetdTransportError(const GreetdError& error);
   [[nodiscard]] bool resetAuthSession();
@@ -118,6 +119,7 @@ private:
   // Nodes unregister animations while being destroyed, so the manager must
   // outlive the entire scene tree (members are destroyed in reverse order).
   AnimationManager m_animations;
+  std::uint64_t m_exitAnimation = 0;
   Node m_root;
   // OKARU: diseño propio igual al bloqueo de la shell (okaru_greeter_view.h).
   greeter::OkaruGreeterView m_okaru;

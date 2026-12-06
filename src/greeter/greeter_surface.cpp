@@ -26,6 +26,7 @@
 #include "ui/style.h"
 
 #include <algorithm>
+#include <utility>
 #include <cerrno>
 #include <cstdlib>
 #include <cstring>
@@ -196,6 +197,20 @@ void GreeterSurface::initialize(RenderContext* context) {
   });
   m_okaru.setOnNextSession([this] { stepSession(1); });
   m_okaru.setOnPreviousSession([this] { stepSession(m_sessions.size() - 1); });
+
+  // Entrada: desde negro, con el contenido en cascada.
+  m_okaru.setReveal(0.0f);
+  m_okaru.setBlackout(1.0f);
+  m_animations.animate(
+      1.0f, 0.0f, 600.0f, Easing::EaseOutCubic,
+      [this](float v) { m_okaru.setBlackout(v); },
+      nullptr, this
+  );
+  m_animations.animate(
+      0.0f, 1.0f, 1200.0f, Easing::Linear,
+      [this](float v) { m_okaru.setReveal(v); },
+      nullptr, this
+  );
 
   requestLayout();
 }
@@ -791,6 +806,27 @@ void GreeterSurface::setGreetdUnavailable(const std::string_view reason) {
 }
 
 void GreeterSurface::beginSessionStart() {
+  // Salida: el contenido se va en orden inverso y la pantalla funde a negro; recién entonces se pide la sesión,
+  // así el paso al escritorio no es un corte.
+  if (m_exitAnimation != 0) {
+    return;
+  }
+  m_exitAnimation = m_animations.animate(
+      0.0f, 1.0f, 450.0f, Easing::EaseInCubic,
+      [this](float t) {
+        m_okaru.setReveal(1.0f - t);
+        m_okaru.setBlackout(t);
+      },
+      [this] {
+        m_exitAnimation = 0;
+        startGreetdSession();
+      },
+      this
+  );
+  requestRedraw();
+}
+
+void GreeterSurface::startGreetdSession() {
   kLog.info("authentication successful");
 
   savePreferences();
@@ -912,6 +948,14 @@ void GreeterSurface::updateStatus(const std::string& text, bool isError) {
   // info prompts, as a neutral hint rather than being discarded.
   m_status = text;
   m_statusIsError = isError;
+  if (isError && !text.empty()) {
+    // Falló algo al iniciar la sesión: se deshace el fundido de salida para ver el mensaje.
+    if (const auto animation = std::exchange(m_exitAnimation, 0); animation != 0) {
+      m_animations.cancel(animation);
+    }
+    m_okaru.setReveal(1.0f);
+    m_okaru.setBlackout(0.0f);
+  }
   requestLayout();
 }
 

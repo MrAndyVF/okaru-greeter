@@ -1,9 +1,10 @@
 #pragma once
 
 // OKARU: greeter con el mismo diseño que la pantalla de bloqueo de la shell (okaru_lock_view): wallpaper con
-// mucho blur bajo un velo oscuro, logo 郁 (color de acento) + OKARU con el arte de bloques del instalador,
-// usuario y campo de contraseña rectangular con candado en tipografía pixelada, y abajo un selector de sesión
-// en lugar de los botones de energía. Texto siempre claro sobre el velo.
+// mucho blur bajo un velo oscuro, logo 郁 + OKARU con un degradado de la paleta, usuario y campo de contraseña
+// rectangular con candado en JetBrains Mono, y abajo un selector de sesión en lugar de los botones de energía.
+// Texto siempre claro sobre el velo. Entra desde negro con el contenido en cascada y, al iniciar la sesión, sale
+// en orden inverso fundiéndose a negro.
 //
 // La autenticación, el foco y la edición siguen en GreeterSurface: la vista toma su Input de contraseña (lo deja
 // invisible, sin placeholder) y dibuja encima los puntos o el texto de ayuda.
@@ -15,8 +16,10 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 class Box;
+class Glyph;
 class ImageNode;
 class Input;
 class InputArea;
@@ -56,11 +59,23 @@ namespace greeter {
         Renderer& renderer, TextureManager& textures, float x, float y, float width, float height,
         const OkaruGreeterState& state
     );
+    // 0 = oculto, 1 = visible: logo, usuario, campo y sesión aparecen en cascada con un leve ascenso.
+    void setReveal(float reveal);
+    // 0 = nada, 1 = negro: el fundido de entrada y el de salida al iniciar la sesión.
+    void setBlackout(float amount);
 
   private:
+    struct RevealItem {
+      Node* node = nullptr;
+      float x = 0.0f;
+      float y = 0.0f;
+      int step = 0;
+    };
+
+    void applyReveal();
     void syncTexture(
-        TextureManager& textures, ImageNode* node, TextureHandle& handle, std::string& key, const std::string& asset,
-        std::string_view fill, const std::string& hex, int size
+        TextureManager& textures, ImageNode* node, TextureHandle& handle, std::string& key, const std::string& path,
+        const std::string& wanted, int size
     );
 
     Box* m_veil = nullptr;
@@ -69,9 +84,7 @@ namespace greeter {
     std::string m_logoKey;
     Label* m_user = nullptr;
     InputArea* m_userArea = nullptr;
-    ImageNode* m_lockIcon = nullptr;
-    TextureHandle m_lockTexture{};
-    std::string m_lockKey;
+    Glyph* m_lockIcon = nullptr;
     Box* m_field = nullptr;
     Label* m_fieldText = nullptr;
     Label* m_status = nullptr;
@@ -80,6 +93,10 @@ namespace greeter {
     InputArea* m_sessionArea = nullptr;
     bool m_sessionHovered = false;
     Input* m_input = nullptr;
+    Box* m_blackout = nullptr;
+    std::vector<RevealItem> m_revealItems;
+    float m_reveal = 1.0f;
+    float m_revealShift = 0.0f;
     std::function<void()> m_onNextUser;
     std::function<void()> m_onNextSession;
     std::function<void()> m_onPreviousSession;
