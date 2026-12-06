@@ -34,7 +34,7 @@ namespace greeter {
     constexpr Color kVeil = rgba(0.0f, 0.0f, 0.0f, 0.55f);
     constexpr Color kFieldFill = rgba(0.0f, 0.0f, 0.0f, 0.35f);
     constexpr const char* kFont = "JetBrainsMono Nerd Font"; // paquete ttf-jetbrains-mono-nerd
-    constexpr float kLogoAspect = 648.8f / 200.0f;          // assets/okaru-logo.svg (de okaru/tools)
+    constexpr float kLogoAspect = 647.3f / 200.0f;          // assets/okaru-logo.svg (de okaru/tools)
     constexpr std::size_t kMaxDots = 24;
 
     // Desenfoque de caja en tres pasadas (el mismo que Image::setSourceFileBlurred de la shell).
