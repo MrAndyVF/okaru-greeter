@@ -328,7 +328,11 @@ namespace greeter {
     const float iconSize = std::round(26.0f * s);
     m_lockIcon->setGlyphSize(iconSize);
     m_lockIcon->setColor(state.statusError ? error : accent);
-    m_lockIcon->setPosition(fieldX - iconSize - 18.0f * s, std::round(fieldY + (fieldH - iconSize) * 0.5f));
+    // Un glifo se ubica por su línea base: se centra con la tinta medida, no con la caja.
+    const auto lockInk = renderer.measureGlyph(m_lockIcon->codepoint(), iconSize);
+    m_lockIcon->setPosition(
+        std::round(fieldX - 18.0f * s - lockInk.right), std::round(fieldY + fieldH * 0.5f - (lockInk.top + lockInk.bottom) * 0.5f)
+    );
     m_lockIcon->setSize(iconSize, iconSize);
     if (m_input != nullptr) {
       m_input->setOpacity(0.0f);
