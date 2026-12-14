@@ -9,6 +9,7 @@
 // La autenticación, el foco y la edición siguen en GreeterSurface: la vista toma su Input de contraseña (lo deja
 // invisible, sin placeholder) y dibuja encima los puntos o el texto de ayuda.
 
+#include "greeter/okaru_framebuffer.h"
 #include "render/core/image_file_loader.h"
 #include "render/core/texture_handle.h"
 
@@ -63,6 +64,8 @@ namespace greeter {
     void setReveal(float reveal);
     // 0 = nada, 1 = negro: el fundido de entrada y el de salida al iniciar la sesión.
     void setBlackout(float amount);
+    // Logo del firmware sobre el negro de entrada (mismo lugar que Plymouth bgrt); se va con el negro.
+    void setFirmwareLogo(std::optional<FirmwareLogo> logo) { m_pendingFirmwareLogo = std::move(logo); }
 
   private:
     struct RevealItem {
@@ -94,6 +97,11 @@ namespace greeter {
     bool m_sessionHovered = false;
     Input* m_input = nullptr;
     Box* m_blackout = nullptr;
+    ImageNode* m_firmwareLogo = nullptr;
+    TextureHandle m_firmwareLogoTexture{};
+    std::optional<FirmwareLogo> m_pendingFirmwareLogo;
+    int m_firmwareLogoX = 0;
+    int m_firmwareLogoY = 0;
     std::vector<RevealItem> m_revealItems;
     float m_reveal = 1.0f;
     float m_revealShift = 0.0f;

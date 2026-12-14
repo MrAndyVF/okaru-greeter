@@ -240,6 +240,11 @@ namespace greeter {
     blackout->setZIndex(100);
     blackout->setVisible(false);
     m_blackout = static_cast<Box*>(root.addChild(std::move(blackout)));
+    auto firmwareLogo = std::make_unique<ImageNode>();
+    firmwareLogo->setZIndex(101);
+    firmwareLogo->setFitMode(ImageFitMode::Stretch);
+    firmwareLogo->setVisible(false);
+    m_firmwareLogo = static_cast<ImageNode*>(root.addChild(std::move(firmwareLogo)));
   }
 
   void OkaruGreeterView::adoptPasswordField(Input* field) {
@@ -401,6 +406,34 @@ namespace greeter {
     m_blackout->setPosition(ox, oy);
     m_blackout->setSize(width, height);
 
+    if (m_pendingFirmwareLogo) {
+      const auto& image = m_pendingFirmwareLogo->image;
+      m_firmwareLogoTexture = textures.loadFromRgba(image.rgba.data(), image.width, image.height, false);
+      m_firmwareLogoX = m_pendingFirmwareLogo->x;
+      m_firmwareLogoY = m_pendingFirmwareLogo->y;
+      m_pendingFirmwareLogo.reset();
+      if (m_firmwareLogoTexture.valid()) {
+        m_firmwareLogo->setTextureId(m_firmwareLogoTexture.id);
+        m_firmwareLogo->setTextureSize(m_firmwareLogoTexture.width, m_firmwareLogoTexture.height);
+        m_firmwareLogo->setVisible(m_blackout->visible());
+      }
+    }
+    if (m_firmwareLogoTexture.valid()) {
+      // BGRT da la posición en píxeles de la pantalla del firmware; si no cabe en esta salida, Plymouth lo centra
+      // en horizontal y al 38,2 % en vertical, y aquí igual.
+      const float scale = std::max(renderer.renderScale(), 0.01f);
+      const float w = static_cast<float>(m_firmwareLogoTexture.width) / scale;
+      const float h = static_cast<float>(m_firmwareLogoTexture.height) / scale;
+      float fwX = static_cast<float>(m_firmwareLogoX) / scale;
+      float fwY = static_cast<float>(m_firmwareLogoY) / scale;
+      if (fwX + w > width || fwY + h > height) {
+        fwX = (width - w) * 0.5f;
+        fwY = height * 0.382f - h * 0.5f;
+      }
+      m_firmwareLogo->setPosition(std::round(ox + fwX), std::round(oy + fwY));
+      m_firmwareLogo->setSize(w, h);
+    }
+
     // Posiciones finales para la entrada en cascada (applyReveal las desplaza desde aquí).
     m_revealShift = 18.0f * s;
     m_revealItems.clear();
@@ -439,6 +472,10 @@ namespace greeter {
     if (m_blackout != nullptr) {
       m_blackout->setOpacity(std::clamp(amount, 0.0f, 1.0f));
       m_blackout->setVisible(amount > 0.0f);
+    }
+    if (m_firmwareLogo != nullptr && m_firmwareLogoTexture.valid()) {
+      m_firmwareLogo->setOpacity(std::clamp(amount, 0.0f, 1.0f));
+      m_firmwareLogo->setVisible(amount > 0.0f);
     }
   }
 

@@ -169,6 +169,7 @@ _greeter_sources = files(
   'src/greeter/greeter_sessions.cpp',
   'src/greeter/greeter_surface.cpp',
   'src/greeter/okaru_greeter_view.cpp',
+  'src/greeter/okaru_framebuffer.cpp',
   'src/greeter/greeter_window.cpp',
   'src/greeter/logind_resume.cpp',
   'src/greeter/greeter.cpp',
@@ -409,6 +410,16 @@ wallpaper_span_geometry_test = executable(
 )
 
 test('wallpaper-span-geometry', wallpaper_span_geometry_test)
+
+okaru_framebuffer_test = executable(
+  'okaru-framebuffer-test',
+  sources: files('tests/okaru_framebuffer_test.cpp', 'src/greeter/okaru_framebuffer.cpp'),
+  include_directories: _greeter_inc,
+  cpp_args: ['-Wall', '-Wextra', '-Wpedantic', '-Wconversion', '-Wshadow', '-UNDEBUG'],
+  build_by_default: false,
+)
+
+test('okaru-framebuffer', okaru_framebuffer_test)
 
 greeter_sessions_lookup_test = executable(
   'greeter-sessions-lookup-test',

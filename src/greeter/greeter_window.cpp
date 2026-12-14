@@ -263,8 +263,13 @@ void GreeterWindow::paintFrame() {
   m_layoutNeeded = false;
   m_redrawNeeded = false;
 
-  m_renderContext.renderScene(m_renderTarget, m_greeterSurface.sceneRoot());
+  const bool capture = m_greeterSurface.wantsFrameCapture();
+  std::vector<std::uint8_t> pixels;
+  m_renderContext.renderScene(m_renderTarget, m_greeterSurface.sceneRoot(), capture ? &pixels : nullptr);
   m_greeterSurface.sceneRoot()->clearDirty();
+  if (capture) {
+    m_greeterSurface.onFrameCaptured(pixels, m_renderTarget.bufferWidth(), m_renderTarget.bufferHeight());
+  }
 
   if (!m_loggedFirstFrame) {
     kLog.info(

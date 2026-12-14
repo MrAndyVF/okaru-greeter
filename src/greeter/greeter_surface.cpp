@@ -11,6 +11,7 @@
 #include "greeter/greeter_preferences.h"
 #include "greeter/greeter_sessions.h"
 #include "greeter/greeter_window.h"
+#include "greeter/okaru_framebuffer.h"
 #include "render/core/renderer.h"
 #include "render/core/texture_manager.h"
 #include "render/render_context.h"
@@ -26,7 +27,6 @@
 #include "ui/style.h"
 
 #include <algorithm>
-#include <utility>
 #include <cerrno>
 #include <cstdlib>
 #include <cstring>
@@ -35,6 +35,7 @@
 #include <sstream>
 #include <sys/types.h>
 #include <unordered_set>
+#include <utility>
 
 namespace {
   constexpr Logger kLog("greeter-surface");
@@ -198,14 +199,16 @@ void GreeterSurface::initialize(RenderContext* context) {
   m_okaru.setOnNextSession([this] { stepSession(1); });
   m_okaru.setOnPreviousSession([this] { stepSession(m_sessions.size() - 1); });
 
-  // Entrada: desde negro, con el contenido en cascada.
+  // Entrada: tras el arranque, desde el negro con el logo del firmware que deja Plymouth (bgrt); tras cerrar
+  // sesión, desde el mismo fondo desenfocado que la shell dejó en /dev/fb0, así que solo entra el contenido.
   m_okaru.setReveal(0.0f);
-  m_okaru.setBlackout(1.0f);
-  m_animations.animate(
-      1.0f, 0.0f, 600.0f, Easing::EaseOutCubic,
-      [this](float v) { m_okaru.setBlackout(v); },
-      nullptr, this
-  );
+  if (greeter::firstGreeterOfBoot()) {
+    m_okaru.setFirmwareLogo(greeter::loadFirmwareLogo());
+    m_okaru.setBlackout(1.0f);
+    m_animations.animate(
+        1.0f, 0.0f, 600.0f, Easing::EaseOutCubic, [this](float v) { m_okaru.setBlackout(v); }, nullptr, this
+    );
+  }
   m_animations.animate(
       0.0f, 1.0f, 1200.0f, Easing::Linear,
       [this](float v) { m_okaru.setReveal(v); },
@@ -806,24 +809,43 @@ void GreeterSurface::setGreetdUnavailable(const std::string_view reason) {
 }
 
 void GreeterSurface::beginSessionStart() {
-  // Salida: el contenido se va en orden inverso y la pantalla funde a negro; recién entonces se pide la sesión,
-  // así el paso al escritorio no es un corte.
+  // Salida: el contenido se va en orden inverso y queda solo el fondo desenfocado con el velo; ese cuadro se copia
+  // a /dev/fb0 (lo que el kernel muestra hasta que la sesión toma la pantalla) y recién entonces se pide la sesión.
   if (m_exitAnimation != 0) {
     return;
   }
   m_exitAnimation = m_animations.animate(
-      0.0f, 1.0f, 450.0f, Easing::EaseInCubic,
-      [this](float t) {
-        m_okaru.setReveal(1.0f - t);
-        m_okaru.setBlackout(t);
-      },
+      0.0f, 1.0f, 450.0f, Easing::EaseInCubic, [this](float t) { m_okaru.setReveal(1.0f - t); },
       [this] {
         m_exitAnimation = 0;
-        startGreetdSession();
+        m_frameCaptureRequested = true;
+        // Si no llega a pintarse un cuadro (salida apagada), la sesión arranca igual.
+        m_animations.animate(
+            0.0f, 1.0f, 250.0f, Easing::Linear, [](float) {},
+            [this] {
+              if (std::exchange(m_frameCaptureRequested, false)) {
+                startGreetdSession();
+              }
+            },
+            this
+        );
+        requestRedraw();
       },
       this
   );
   requestRedraw();
+}
+
+void GreeterSurface::onFrameCaptured(
+    const std::vector<std::uint8_t>& rgbaBottomUp, const std::uint32_t width, const std::uint32_t height
+) {
+  if (!std::exchange(m_frameCaptureRequested, false)) {
+    return;
+  }
+  if (!greeter::writeFramebuffer(rgbaBottomUp, static_cast<int>(width), static_cast<int>(height))) {
+    kLog.info("could not copy the last frame to /dev/fb0");
+  }
+  startGreetdSession();
 }
 
 void GreeterSurface::startGreetdSession() {
@@ -953,6 +975,7 @@ void GreeterSurface::updateStatus(const std::string& text, bool isError) {
     if (const auto animation = std::exchange(m_exitAnimation, 0); animation != 0) {
       m_animations.cancel(animation);
     }
+    m_frameCaptureRequested = false;
     m_okaru.setReveal(1.0f);
     m_okaru.setBlackout(0.0f);
   }
