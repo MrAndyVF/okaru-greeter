@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <vector>
 
 class GlSharedContext;
 class Node;
@@ -25,7 +26,8 @@ public:
   void initialize(GlSharedContext& shared);
   void cleanup();
 
-  void renderScene(RenderTarget& target, Node* sceneRoot);
+  // capture: si no es nulo, recibe el cuadro en RGBA (de abajo hacia arriba) antes de presentarlo.
+  void renderScene(RenderTarget& target, Node* sceneRoot, std::vector<std::uint8_t>* capture = nullptr);
   void makeCurrent(RenderTarget& target);
   // Sync text/glyph scale to the target before measure/layout.
   void syncContentScale(RenderTarget& target);

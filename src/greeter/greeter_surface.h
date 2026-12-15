@@ -80,6 +80,9 @@ public:
 
   [[nodiscard]] Node* sceneRoot() noexcept { return &m_root; }
   [[nodiscard]] bool animating() const noexcept { return m_animations.hasActive(); }
+  // OKARU: al terminar la salida se pide un cuadro capturado para dejarlo en /dev/fb0 antes de iniciar la sesión.
+  [[nodiscard]] bool wantsFrameCapture() const noexcept { return m_frameCaptureRequested; }
+  void onFrameCaptured(const std::vector<std::uint8_t>& rgbaBottomUp, std::uint32_t width, std::uint32_t height);
 
 private:
   void notifyStateChanged();
@@ -120,6 +123,7 @@ private:
   // outlive the entire scene tree (members are destroyed in reverse order).
   AnimationManager m_animations;
   std::uint64_t m_exitAnimation = 0;
+  bool m_frameCaptureRequested = false;
   Node m_root;
   // OKARU: diseño propio igual al bloqueo de la shell (okaru_greeter_view.h).
   greeter::OkaruGreeterView m_okaru;

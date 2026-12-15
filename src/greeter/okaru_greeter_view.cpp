@@ -240,6 +240,13 @@ namespace greeter {
     blackout->setZIndex(100);
     blackout->setVisible(false);
     m_blackout = static_cast<Box*>(root.addChild(std::move(blackout)));
+    for (SplashImage* image : {&m_firmwareLogo, &m_watermark}) {
+      auto node = std::make_unique<ImageNode>();
+      node->setZIndex(101);
+      node->setFitMode(ImageFitMode::Stretch);
+      node->setVisible(false);
+      image->node = static_cast<ImageNode*>(root.addChild(std::move(node)));
+    }
   }
 
   void OkaruGreeterView::adoptPasswordField(Input* field) {
@@ -401,6 +408,55 @@ namespace greeter {
     m_blackout->setPosition(ox, oy);
     m_blackout->setSize(width, height);
 
+    if (m_pendingSplash) {
+      const auto upload = [&](SplashImage& image, const LoadedImageFile& source) {
+        image.texture = textures.loadFromRgba(source.rgba.data(), source.width, source.height, false);
+        if (image.texture.valid()) {
+          image.node->setTextureId(image.texture.id);
+          image.node->setTextureSize(image.texture.width, image.texture.height);
+          image.node->setVisible(m_blackout->visible());
+        }
+      };
+      if (m_pendingSplash->firmware) {
+        upload(m_firmwareLogo, m_pendingSplash->firmware->image);
+        m_firmwareLogoX = m_pendingSplash->firmware->x;
+        m_firmwareLogoY = m_pendingSplash->firmware->y;
+      }
+      if (m_pendingSplash->watermark) {
+        upload(m_watermark, *m_pendingSplash->watermark);
+      }
+      m_watermarkH = m_pendingSplash->watermarkH;
+      m_watermarkV = m_pendingSplash->watermarkV;
+      m_pendingSplash.reset();
+    }
+    {
+      // Igual que two-step de Plymouth, en píxeles de pantalla: el logo del firmware centrado en horizontal y al
+      // 38,2 % en vertical (o en la posición del firmware si esta ya lo centra en horizontal: paneles en su
+      // resolución nativa); la marca de agua en pantalla · alineación − tamaño · alineación.
+      const float scale = std::max(renderer.renderScale(), 0.01f);
+      const float screenW = width * scale;
+      const float screenH = height * scale;
+      if (m_firmwareLogo.texture.valid()) {
+        const auto w = static_cast<float>(m_firmwareLogo.texture.width);
+        const auto h = static_cast<float>(m_firmwareLogo.texture.height);
+        const float fwX = std::floor((screenW - w) / 2.0f);
+        float fwY = std::floor(screenH * 0.382f - h / 2.0f);
+        if (static_cast<float>(m_firmwareLogoX) == fwX && static_cast<float>(m_firmwareLogoY) + h <= screenH) {
+          fwY = static_cast<float>(m_firmwareLogoY);
+        }
+        m_firmwareLogo.node->setPosition(std::round(ox + fwX / scale), std::round(oy + fwY / scale));
+        m_firmwareLogo.node->setSize(w / scale, h / scale);
+      }
+      if (m_watermark.texture.valid()) {
+        const auto w = static_cast<float>(m_watermark.texture.width);
+        const auto h = static_cast<float>(m_watermark.texture.height);
+        const float wmX = screenW * m_watermarkH - w * m_watermarkH;
+        const float wmY = screenH * m_watermarkV - h * m_watermarkV;
+        m_watermark.node->setPosition(std::round(ox + wmX / scale), std::round(oy + wmY / scale));
+        m_watermark.node->setSize(w / scale, h / scale);
+      }
+    }
+
     // Posiciones finales para la entrada en cascada (applyReveal las desplaza desde aquí).
     m_revealShift = 18.0f * s;
     m_revealItems.clear();
@@ -439,6 +495,12 @@ namespace greeter {
     if (m_blackout != nullptr) {
       m_blackout->setOpacity(std::clamp(amount, 0.0f, 1.0f));
       m_blackout->setVisible(amount > 0.0f);
+    }
+    for (const SplashImage* image : {&m_firmwareLogo, &m_watermark}) {
+      if (image->node != nullptr && image->texture.valid()) {
+        image->node->setOpacity(std::clamp(amount, 0.0f, 1.0f));
+        image->node->setVisible(amount > 0.0f);
+      }
     }
   }
 

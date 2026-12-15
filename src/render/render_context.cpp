@@ -16,6 +16,7 @@
 #include "render/scene/text_node.h"
 #include "render/scene/wallpaper_node.h"
 
+#include <GLES2/gl2.h>
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -150,7 +151,7 @@ void RenderContext::notifyFontConfigChanged() {
   ++m_textMetricsGeneration;
 }
 
-void RenderContext::renderScene(RenderTarget& target, Node* sceneRoot) {
+void RenderContext::renderScene(RenderTarget& target, Node* sceneRoot, std::vector<std::uint8_t>* capture) {
   UiPhaseScope renderPhase(UiPhase::Render);
   if (m_backend == nullptr) {
     return;
@@ -179,6 +180,14 @@ void RenderContext::renderScene(RenderTarget& target, Node* sceneRoot) {
         ms, "scene draw took {:.1f}ms ({}x{} logical, {}x{} buffer)", ms, target.logicalWidth(), target.logicalHeight(),
         target.bufferWidth(), target.bufferHeight()
     );
+
+    if (capture != nullptr) {
+      capture->resize(static_cast<std::size_t>(target.bufferWidth()) * target.bufferHeight() * 4);
+      glReadPixels(
+          0, 0, static_cast<GLsizei>(target.bufferWidth()), static_cast<GLsizei>(target.bufferHeight()), GL_RGBA,
+          GL_UNSIGNED_BYTE, capture->data()
+      );
+    }
 
     m_backend->endFrame(target);
     ms = elapsedSince(totalStart);
