@@ -199,11 +199,11 @@ void GreeterSurface::initialize(RenderContext* context) {
   m_okaru.setOnNextSession([this] { stepSession(1); });
   m_okaru.setOnPreviousSession([this] { stepSession(m_sessions.size() - 1); });
 
-  // Entrada: tras el arranque, desde el negro con el logo del firmware que deja Plymouth (bgrt); tras cerrar
+  // Entrada: tras el arranque, desde el negro con lo que deja Plymouth (logo del firmware y de OKARU); tras cerrar
   // sesión, desde el mismo fondo desenfocado que la shell dejó en /dev/fb0, así que solo entra el contenido.
   m_okaru.setReveal(0.0f);
   if (greeter::firstGreeterOfBoot()) {
-    m_okaru.setFirmwareLogo(greeter::loadFirmwareLogo());
+    m_okaru.setBootSplash(greeter::loadBootSplash());
     m_okaru.setBlackout(1.0f);
     m_animations.animate(
         1.0f, 0.0f, 600.0f, Easing::EaseOutCubic, [this](float v) { m_okaru.setBlackout(v); }, nullptr, this

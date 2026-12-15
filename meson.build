@@ -413,7 +413,13 @@ test('wallpaper-span-geometry', wallpaper_span_geometry_test)
 
 okaru_framebuffer_test = executable(
   'okaru-framebuffer-test',
-  sources: files('tests/okaru_framebuffer_test.cpp', 'src/greeter/okaru_framebuffer.cpp'),
+  sources: files(
+    'tests/okaru_framebuffer_test.cpp',
+    'src/greeter/okaru_framebuffer.cpp',
+    'src/render/core/image_file_loader.cpp',
+    'src/render/core/image_decoder.cpp',
+  ),
+  dependencies: _greeter_dependencies,
   include_directories: _greeter_inc,
   cpp_args: ['-Wall', '-Wextra', '-Wpedantic', '-Wconversion', '-Wshadow', '-UNDEBUG'],
   build_by_default: false,

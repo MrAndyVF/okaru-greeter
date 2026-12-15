@@ -34,6 +34,25 @@ namespace greeter {
   // /sys/firmware/acpi/bgrt: imagen y posición, si el firmware la publica.
   [[nodiscard]] std::optional<FirmwareLogo> loadFirmwareLogo(const std::string& dir = "/sys/firmware/acpi/bgrt");
 
+  // Lo que el tema de Plymouth activo (módulo two-step) deja en pantalla, para que el greeter nazca de ello.
+  struct PlymouthTheme {
+    std::string imageDir;
+    bool firmwareBackground = false; // [boot-up] UseFirmwareBackground
+    float watermarkH = 0.5F;         // WatermarkHorizontalAlignment
+    float watermarkV = 0.5F;         // WatermarkVerticalAlignment
+  };
+  // Lee un .plymouth; nullopt si no es two-step (otros módulos no tienen esa disposición).
+  [[nodiscard]] std::optional<PlymouthTheme> parsePlymouthTheme(const std::string& text);
+
+  struct BootSplash {
+    std::optional<FirmwareLogo> firmware;
+    std::optional<LoadedImageFile> watermark;
+    float watermarkH = 0.5F;
+    float watermarkV = 0.5F;
+  };
+  // Tema activo (/etc/plymouth/plymouthd.conf o plymouthd.defaults): logo del firmware y marca de agua.
+  [[nodiscard]] BootSplash loadBootSplash();
+
   // true solo en el primer greeter del arranque (marca en XDG_RUNTIME_DIR, que el script de sesión deja en /tmp).
   [[nodiscard]] bool firstGreeterOfBoot();
 

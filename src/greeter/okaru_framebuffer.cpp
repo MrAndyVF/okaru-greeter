@@ -145,6 +145,78 @@ namespace greeter {
     };
   }
 
+  std::optional<PlymouthTheme> parsePlymouthTheme(const std::string& text) {
+    PlymouthTheme theme;
+    bool twoStep = false;
+    std::string section;
+    std::istringstream lines(text);
+    for (std::string line; std::getline(lines, line);) {
+      if (!line.empty() && line.back() == '\r') {
+        line.pop_back();
+      }
+      if (line.starts_with('[')) {
+        section = line.substr(1, line.find(']') - 1);
+        continue;
+      }
+      const auto eq = line.find('=');
+      if (eq == std::string::npos) {
+        continue;
+      }
+      const std::string key = line.substr(0, eq);
+      const std::string value = line.substr(eq + 1);
+      if (section == "Plymouth Theme" && key == "ModuleName") {
+        twoStep = value == "two-step";
+      } else if (section == "two-step" && key == "ImageDir") {
+        theme.imageDir = value;
+      } else if (section == "two-step" && key == "WatermarkHorizontalAlignment") {
+        theme.watermarkH = std::strtof(value.c_str(), nullptr);
+      } else if (section == "two-step" && key == "WatermarkVerticalAlignment") {
+        theme.watermarkV = std::strtof(value.c_str(), nullptr);
+      } else if (section == "boot-up" && key == "UseFirmwareBackground") {
+        theme.firmwareBackground = value == "true";
+      }
+    }
+    if (!twoStep) {
+      return std::nullopt;
+    }
+    return theme;
+  }
+
+  BootSplash loadBootSplash() {
+    BootSplash splash;
+    std::string name;
+    for (const char* conf : {"/etc/plymouth/plymouthd.conf", "/usr/share/plymouth/plymouthd.defaults"}) {
+      std::istringstream lines(readSmall(conf));
+      for (std::string line; std::getline(lines, line);) {
+        if (line.starts_with("Theme=")) {
+          name = line.substr(6);
+        }
+      }
+      if (!name.empty()) {
+        break;
+      }
+    }
+    if (name.empty() || name.find('/') != std::string::npos) {
+      return splash;
+    }
+    const std::string dir = "/usr/share/plymouth/themes/" + name;
+    const auto theme = parsePlymouthTheme(readSmall(dir + "/" + name + ".plymouth"));
+    if (!theme) {
+      return splash;
+    }
+    if (theme->firmwareBackground) {
+      splash.firmware = loadFirmwareLogo();
+    }
+    if (!theme->imageDir.empty()) {
+      if (auto watermark = loadImageFile(theme->imageDir + "/watermark.png")) {
+        splash.watermark = std::move(*watermark);
+      }
+    }
+    splash.watermarkH = theme->watermarkH;
+    splash.watermarkV = theme->watermarkV;
+    return splash;
+  }
+
   bool firstGreeterOfBoot() {
     // Una vez por proceso: todas las pantallas del mismo greeter reciben la misma respuesta.
     static const bool first = [] {

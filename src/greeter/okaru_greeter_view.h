@@ -64,8 +64,9 @@ namespace greeter {
     void setReveal(float reveal);
     // 0 = nada, 1 = negro: el fundido de entrada y el de salida al iniciar la sesión.
     void setBlackout(float amount);
-    // Logo del firmware sobre el negro de entrada (mismo lugar que Plymouth bgrt); se va con el negro.
-    void setFirmwareLogo(std::optional<FirmwareLogo> logo) { m_pendingFirmwareLogo = std::move(logo); }
+    // El primer cuadro del tema de Plymouth (logo del firmware y marca de agua, donde los pone two-step) sobre el
+    // negro de entrada; se va con el negro.
+    void setBootSplash(BootSplash splash) { m_pendingSplash = std::move(splash); }
 
   private:
     struct RevealItem {
@@ -97,11 +98,17 @@ namespace greeter {
     bool m_sessionHovered = false;
     Input* m_input = nullptr;
     Box* m_blackout = nullptr;
-    ImageNode* m_firmwareLogo = nullptr;
-    TextureHandle m_firmwareLogoTexture{};
-    std::optional<FirmwareLogo> m_pendingFirmwareLogo;
+    struct SplashImage {
+      ImageNode* node = nullptr;
+      TextureHandle texture{};
+    };
+    SplashImage m_firmwareLogo;
+    SplashImage m_watermark;
+    std::optional<BootSplash> m_pendingSplash;
     int m_firmwareLogoX = 0;
     int m_firmwareLogoY = 0;
+    float m_watermarkH = 0.5f;
+    float m_watermarkV = 0.5f;
     std::vector<RevealItem> m_revealItems;
     float m_reveal = 1.0f;
     float m_revealShift = 0.0f;

@@ -55,6 +55,18 @@ int main() {
   writeText(dir / "bits_per_pixel", "16\n");
   assert(!greeter::writeFramebuffer(src, 2, 1, dir.string(), (dir / "fb").string()));
   std::filesystem::remove_all(dir);
+
+  // Tema two-step: alineaciones de la marca de agua y fondo del firmware; otros módulos no cuentan.
+  const auto theme = greeter::parsePlymouthTheme(
+      "[Plymouth Theme]\nName=okaru-bgrt\nModuleName=two-step\n\n[two-step]\nImageDir=/x/okaru-bgrt\n"
+      "WatermarkHorizontalAlignment=.5\nWatermarkVerticalAlignment=.92\n\n[boot-up]\nUseFirmwareBackground=true\n"
+      "\n[shutdown]\nUseFirmwareBackground=false\n"
+  );
+  assert(theme && theme->imageDir == "/x/okaru-bgrt" && theme->firmwareBackground);
+  assert(
+      theme->watermarkH > 0.49F && theme->watermarkH < 0.51F && theme->watermarkV > 0.91F && theme->watermarkV < 0.93F
+  );
+  assert(!greeter::parsePlymouthTheme("[Plymouth Theme]\nModuleName=script\n"));
   std::puts("okaru-framebuffer: ok");
   return 0;
 }
