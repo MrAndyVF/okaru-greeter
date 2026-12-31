@@ -7,11 +7,14 @@
 
 Color lerpColor(const Color& a, const Color& b, float t) noexcept {
   t = std::clamp(t, 0.0f, 1.0f);
+  // Cada color pesa según su opacidad: si no, al salir de "transparente" (negro con alfa 0) se ve oscuro a la mitad.
+  const float alpha = a.a + (b.a - a.a) * t;
+  const float weight = alpha > 0.0f ? b.a * t / alpha : t;
   return {
-      a.r + (b.r - a.r) * t,
-      a.g + (b.g - a.g) * t,
-      a.b + (b.b - a.b) * t,
-      a.a + (b.a - a.a) * t,
+      a.r + (b.r - a.r) * weight,
+      a.g + (b.g - a.g) * weight,
+      a.b + (b.b - a.b) * weight,
+      alpha,
   };
 }
 
